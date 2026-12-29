@@ -174,7 +174,7 @@ try{window.localStorage.getItem('x')}catch(e){const m={};Object.defineProperty(w
       "report next mon"<br><br>
       <kbd>q</kbd> quick add &nbsp; <kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> views
     </div>
-    <div class="hint" style="margin-top:4px;color:var(--muted);font-size:11px">v21</div>
+    <div class="hint" style="margin-top:4px;color:var(--muted);font-size:11px">v21 · <span id="build"></span></div>
     <button id="notif" class="notif">Enable reminders</button>
     <button id="syncBtn" class="notif">Sync: …</button>
     <button id="installBtn" class="notif" style="display:none">Install app</button>
@@ -555,7 +555,7 @@ function renderSync(){
     <label class="drop" id="sndDrop">Drop an mp3 here or click to choose<input type="file" id="sndFile" accept="audio/*"></label></div>
     <div class="sync-box"><h3>Background photo</h3><p>Drop a photo and the whole app turns into frosted glass over it. Saved on this device.</p>
     <label class="drop" id="bgDrop">Drop a photo here or click to choose<input type="file" id="bgFile" accept="image/*"></label>
-    ${window.BgAPI.url?`<div class="bgprev"><img src="${window.BgAPI.url}"><button class="btn sec" id="bgClear">Remove photo</button></div>`:''}</div>`;
+    ${window.BgAPI.url?`<div class="bgprev"><img src="${window.BgAPI.url}"><button class="btn sec" id="bgClear">Remove photo</button></div>`:'<p><button class="btn sec" id="bgGlitter">Use blue glitter</button></p>'}</div>`;
   const keep=['sndName','syncJoinInput'].map(id=>{const el=document.getElementById(id);return el?[id,el.value,document.activeElement===el]:null}).filter(Boolean);
   main.innerHTML=`<h2>Sync &amp; settings</h2>${box}${soundBox}${backupHTML()}`;wireBackup();
   keep.forEach(([id,v,f])=>{const el=document.getElementById(id);if(el){el.value=v;if(f)el.focus();}});
@@ -571,6 +571,7 @@ function renderSync(){
     const name=document.getElementById('sndName').value.trim()||file.name.replace(/\.[^.]+$/,'');await snd.add(file,name);renderSync();});
   wire('bgDrop','bgFile',async file=>{if(!file.type.startsWith('image/')){alert('Please pick an image');return;}await window.BgAPI.set(file);renderSync();});
   const bc=document.getElementById('bgClear');if(bc)bc.onclick=async()=>{await window.BgAPI.clear();renderSync();};
+  const bg=document.getElementById('bgGlitter');if(bg)bg.onclick=()=>{localStorage.removeItem(BGKEY);window.BgAPI.apply(BG_DEFAULT);renderSync();};
   const api=window.SyncAPI||{};
   const q=id=>document.getElementById(id);
   if(q('syncCreate'))q('syncCreate').onclick=()=>api.create&&api.create();
@@ -680,7 +681,8 @@ window.BgAPI={url:null,
   async set(file){await Media.set('bg',file);localStorage.removeItem(BGKEY);this.apply(file);},
   async clear(){await Media.del('bg');localStorage.setItem(BGKEY,'none');this.apply(null);}};
 const bgStart=b=>{if(b)window.BgAPI.apply(b);else if(localStorage.getItem(BGKEY)!=='none')window.BgAPI.apply(BG_DEFAULT);};
-Media.get('bg').then(bgStart).catch(()=>bgStart(null));
+bgStart(null); // show it at once; a photo of your own replaces it when storage answers
+Media.get('bg').then(b=>{if(b)window.BgAPI.apply(b);}).catch(()=>{});
 let _rz;const _rc=()=>{clearTimeout(_rz);_rz=setTimeout(()=>window.BgAPI.contrast(),120);};addEventListener('resize',_rc);addEventListener('scroll',_rc,{passive:true});new MutationObserver(_rc).observe(document.getElementById('main'),{childList:true});
 document.addEventListener('keydown',e=>{
   if((e.metaKey||e.ctrlKey)&&e.key==='z'&&!e.target.matches('input')){e.preventDefault();doUndo();return;}
@@ -720,6 +722,19 @@ function checkReminders(){
 }
 refreshNotifBtn();checkReminders();setInterval(checkReminders,30*1000);
 window.renderSyncBtn();
+/* ---------- self-update: BUILD goes up by one with every change that is published ---------- */
+const BUILD=3;document.getElementById('build').textContent='build '+BUILD;
+async function checkUpdate(){
+  if(!location.protocol.startsWith('http'))return;
+  try{
+    const r=await fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
+    const m=/const BUILD=(\d+);/.exec(await r.text());if(!m||+m[1]<=BUILD)return;
+    const a=document.activeElement;if(a&&a.matches('input')&&a.value)return; // never interrupt typing
+    if(sessionStorage.getItem('sched.tried')===m[1])return;sessionStorage.setItem('sched.tried',m[1]);
+    location.replace(location.pathname+'?v='+m[1]);
+  }catch(e){}
+}
+checkUpdate();setInterval(checkUpdate,10*60*1000);
 /* ---------- install to home screen ---------- */
 (()=>{
   const btn=document.getElementById('installBtn'),tipEl=document.getElementById('tip');
