@@ -121,6 +121,8 @@
   .bgprev{display:flex;align-items:center;gap:12px;margin-top:10px}
   .bgprev img{width:96px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
   body.has-bg{background:var(--bgimg) center/cover fixed no-repeat}
+  body.has-bg .ev,body.has-bg .chip{text-shadow:none}body.has-bg .chip.none{color:#555}
+  body.has-bg.bg-default{background:linear-gradient(rgba(2,8,32,.52),rgba(2,8,32,.52)),var(--bgimg) center/cover fixed no-repeat #0a1f4d}
   body.has-bg nav,body.has-bg .sync-box,body.has-bg .side,body.has-bg .cal,body.has-bg .qa input,body.has-bg .group,body.has-bg .toast{background:rgba(255,255,255,.13);backdrop-filter:blur(8px) saturate(1.3);-webkit-backdrop-filter:blur(8px) saturate(1.3);border-color:rgba(255,255,255,.35);box-shadow:0 8px 32px rgba(0,0,0,.10)}
   body.has-bg nav{border-right:0;margin:12px 0 12px 12px;border-radius:18px;height:calc(100vh - 24px);box-sizing:border-box}
   body.has-bg .group{border-radius:16px;padding:12px 16px}
@@ -669,13 +671,16 @@ window.SoundAPI={list:()=>Object.entries(SOUNDS).map(([id,s])=>({id,name:s.name,
   async remove(id){if(!SOUNDS[id]||!SOUNDS[id].custom)return;await Media.del('snd:'+id);delete SOUNDS[id];if(soundId===id)this.set('chime');}};
 Media.all().then(rows=>{rows.forEach(([k,v])=>{if(k.startsWith('snd:')&&v&&v.blob){SOUNDS[k.slice(4)]={name:v.name||'Custom',custom:true,file:URL.createObjectURL(v.blob)};}});
   const saved=localStorage.getItem(SNDKEY);if(saved&&SOUNDS[saved])soundId=saved;}).catch(()=>{});
+// built-in wallpaper: photo by Tamanna Rumee, unsplash.com/photos/R7A94STmdI8 (Unsplash License)
+const BG_DEFAULT='https://images.unsplash.com/photo-1606978302477-86dbf8a8bdef?auto=format&fit=crop&w=2880&q=80',BGKEY='sched.bg';
 window.BgAPI={url:null,
-  apply(blob){if(this.url)URL.revokeObjectURL(this.url);if(!blob){this.url=null;this.img=null;document.body.classList.remove('has-bg');document.querySelectorAll('.dk').forEach(e=>e.classList.remove('dk'));document.body.style.removeProperty('--bgimg');return;}this.url=URL.createObjectURL(blob);document.body.style.setProperty('--bgimg',`url("${this.url}")`);document.body.classList.add('has-bg');this.img=null;this.contrast();},
+  apply(blob){if(this.url)URL.revokeObjectURL(this.url);document.body.classList.toggle('bg-default',blob===BG_DEFAULT);if(!blob){this.url=null;this.img=null;document.body.classList.remove('has-bg');document.querySelectorAll('.dk').forEach(e=>e.classList.remove('dk'));document.body.style.removeProperty('--bgimg');return;}this.url=typeof blob==='string'?blob:URL.createObjectURL(blob);document.body.style.setProperty('--bgimg',`url("${this.url}")`);document.body.classList.add('has-bg');this.img=null;this.contrast();},
   img:null,
   contrast(){if(!this.url)return;document.querySelector('nav').classList.add('dk');document.getElementById('main').classList.add('dk');},
-  async set(file){await Media.set('bg',file);this.apply(file);},
-  async clear(){await Media.del('bg');this.apply(null);}};
-Media.get('bg').then(b=>{if(b)window.BgAPI.apply(b);}).catch(()=>{});
+  async set(file){await Media.set('bg',file);localStorage.removeItem(BGKEY);this.apply(file);},
+  async clear(){await Media.del('bg');localStorage.setItem(BGKEY,'none');this.apply(null);}};
+const bgStart=b=>{if(b)window.BgAPI.apply(b);else if(localStorage.getItem(BGKEY)!=='none')window.BgAPI.apply(BG_DEFAULT);};
+Media.get('bg').then(bgStart).catch(()=>bgStart(null));
 let _rz;const _rc=()=>{clearTimeout(_rz);_rz=setTimeout(()=>window.BgAPI.contrast(),120);};addEventListener('resize',_rc);addEventListener('scroll',_rc,{passive:true});new MutationObserver(_rc).observe(document.getElementById('main'),{childList:true});
 document.addEventListener('keydown',e=>{
   if((e.metaKey||e.ctrlKey)&&e.key==='z'&&!e.target.matches('input')){e.preventDefault();doUndo();return;}
