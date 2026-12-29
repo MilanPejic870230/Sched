@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sched</title>
-<meta name="claude:search" content="Sched, a to-do list and reminder web app. Type tasks with natural dates such as dentist fri 2pm, tick them off, and see them in Inbox, Upcoming and Calendar views. Light, simple layout with a red accent, similar to Todoist.">
+<meta name="claude:search" content="Sched, a to-do list and reminder web app. Type tasks with natural dates such as dentist fri 2pm, tick them off, and see them in a list view or a calendar view. Light, simple layout with a red accent, similar to Todoist.">
 <meta name="theme-color" content="#db4c3f">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -162,9 +162,8 @@ try{window.localStorage.getItem('x')}catch(e){const m={};Object.defineProperty(w
 <div class="app">
   <nav>
     <h1>Sched</h1>
-    <button data-view="inbox">Inbox <span class="count" id="c-inbox"></span></button>
-    <button data-view="upcoming">Upcoming <span class="count" id="c-upcoming"></span></button>
-    <button data-view="calendar">Calendar</button>
+    <button data-view="upcoming">List view <span class="count" id="c-upcoming"></span></button>
+    <button data-view="calendar">Calendar view</button>
     <div class="hint">
       Type dates naturally:<br>
       "9:30 am tmr meeting"<br>
@@ -172,7 +171,7 @@ try{window.localStorage.getItem('x')}catch(e){const m={};Object.defineProperty(w
       "pay rent 1st"<br>
       "gym in 3 days"<br>
       "report next mon"<br><br>
-      <kbd>q</kbd> quick add &nbsp; <kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> views
+      <kbd>q</kbd> quick add &nbsp; <kbd>1</kbd>/<kbd>2</kbd> views
     </div>
     <div class="hint" style="margin-top:4px;color:var(--muted);font-size:11px">v21 · <span id="build"></span></div>
     <button id="notif" class="notif">Enable reminders</button>
@@ -327,7 +326,7 @@ function parse(raw, base=new Date()){
 }
 
 /* ---------- state ---------- */
-let view=localStorage.getItem('sched.view')||'upcoming';
+let view=localStorage.getItem('sched.view')||'upcoming';if(view==='inbox')view='upcoming'; // the inbox is now part of the list
 let calMonth=startOfDay(new Date());calMonth.setDate(1);
 let selDay=ymd(new Date());
 let showDone=false;
@@ -371,7 +370,7 @@ function wireQuickAdd(id, defaultDate){
     html+=esc(v.slice(i));
     let d=p.date||(defaultDate?new Date(defaultDate):null);
     if(p.timeOnly&&defaultDate){d=new Date(defaultDate);d.setHours(p.date.getHours(),p.date.getMinutes(),0,0);}
-    const chip=d?`<span class="chip">${fmtDay(d)}${p.date&&!p.allDay?' · '+fmtTime(d):''}</span>`:`<span class="chip none">No date → Inbox</span>`;
+    const chip=d?`<span class="chip">${fmtDay(d)}${p.date&&!p.allDay?' · '+fmtTime(d):''}</span>`:`<span class="chip none">No date</span>`;
     pv.innerHTML=chip+`<span class="title">${html||'<i>untitled</i>'}</span>`;
   };
   inp.addEventListener('input',upd);
@@ -402,7 +401,7 @@ function welcomeHTML(){
   return `<div class="sync-box" id="welcome"><h3>Welcome to Sched</h3>
     <p>Type a task the way you'd say it and press Enter. Sched picks out the date and time. Tap one to try it:</p>
     <div class="snd-grid">${TRY.map(t=>`<button class="snd" data-try="${t}">${t}</button>`).join('')}</div>
-    <p>Tap the circle when it's done. Tap a title to rename it, or retype a date there to move it. A task with no date waits in Inbox.</p>
+    <p>Tap the circle when it's done. Tap a title to rename it, or retype a date there to move it. A task with no date goes under No date, at the bottom of the list.</p>
     <p><button class="btn" id="wOk">Got it</button> <button class="btn sec" id="wRem">Enable reminders</button> <button class="btn sec" id="wSync">Sync my devices</button></p></div>`;
 }
 function wireWelcome(){
@@ -422,21 +421,11 @@ const sortItems=(a,b)=>{
 };
 const visible=list=>list.filter(i=>showDone||!i.done).sort(sortItems);
 
-function renderInbox(){
-  const undated=visible(live().filter(i=>!i.date));
-  const dated=visible(live().filter(i=>i.date));
-  main.innerHTML=`<h2>Inbox</h2>${quickAddHTML('qa','Add a task… e.g. "call mom tmr 6pm" or just "buy milk"')}
-    ${welcomeHTML()}
-    ${groupHTML('No date',`${undated.length}`,undated,{showEmpty:true})}
-    ${groupHTML('Scheduled',`${dated.length} · also in Upcoming & Calendar`,dated,{showEmpty:true})}
-    <button class="toggle" id="tg">${showDone?'Hide':'Show'} completed</button>`;
-  wireQuickAdd('qa');
-}
 function renderUpcoming(){
   const today=startOfDay(new Date());
   const dated=live().filter(i=>i.date);
   const overdue=visible(dated.filter(i=>!i.done&&startOfDay(new Date(i.date))<today));
-  let html=`<h2>Upcoming</h2>${quickAddHTML('qa','Add… e.g. "9:30 am tmr meeting with Sam"')}`;
+  let html=`<h2>List view</h2>${quickAddHTML('qa','Add… e.g. "9:30 am tmr meeting with Sam" or just "buy milk"')}`;
   html+=welcomeHTML();
   html+=groupHTML('Overdue','',overdue,{},'overdue');
   for(let n=0;n<14;n++){
@@ -448,6 +437,8 @@ function renderUpcoming(){
   }
   const later=visible(dated.filter(i=>startOfDay(new Date(i.date))>=addDays(today,14)));
   html+=groupHTML('Later','',later,{});
+  html+=groupHTML('No date','',visible(live().filter(i=>!i.date)));
+  if(showDone)html+=groupHTML('Completed earlier','',dated.filter(i=>i.done&&startOfDay(new Date(i.date))<today).sort((a,b)=>sortItems(b,a)));
   html+=`<button class="toggle" id="tg">${showDone?'Hide':'Show'} completed</button>`;
   main.innerHTML=html;wireQuickAdd('qa');wireOverdue(overdue);
 }
@@ -607,10 +598,9 @@ function render(){
   const typed=focused&&lastView===view?focused:'';lastView=view; // keep half-typed text when sync or another tab re-renders
   localStorage.setItem('sched.view',view);
   document.querySelectorAll('nav button[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
-  ({inbox:renderInbox,upcoming:renderUpcoming,calendar:renderCalendar,sync:renderSync})[view]();
-  document.getElementById('c-inbox').textContent=live().filter(i=>!i.done).length||'';
+  ({upcoming:renderUpcoming,calendar:renderCalendar,sync:renderSync})[view]();
   const today=startOfDay(new Date());
-  document.getElementById('c-upcoming').textContent=live().filter(i=>i.date&&!i.done&&startOfDay(new Date(i.date))<=today).length||'';
+  document.getElementById('c-upcoming').textContent=live().filter(i=>!i.done).length||'';
   wireWelcome();
   const tg=document.getElementById('tg');if(tg)tg.onclick=()=>{showDone=!showDone;render()};
   if(focused!==null){const q=document.getElementById('qa');if(q){if(typed){q.value=typed;q.dispatchEvent(new Event('input'));}q.focus();}}
@@ -688,7 +678,7 @@ document.addEventListener('keydown',e=>{
   if((e.metaKey||e.ctrlKey)&&e.key==='z'&&!e.target.matches('input')){e.preventDefault();doUndo();return;}
   if(e.target.matches('input'))return;
   if(e.key==='q'){e.preventDefault();const q=document.getElementById('qa');if(q)q.focus();}
-  if(e.key==='1'){view='inbox';render()}if(e.key==='2'){view='upcoming';render()}if(e.key==='3'){view='calendar';render()}
+  if(e.key==='1'){view='upcoming';render()}if(e.key==='2'){view='calendar';render()}
 });
 render();
 
@@ -723,7 +713,7 @@ function checkReminders(){
 refreshNotifBtn();checkReminders();setInterval(checkReminders,30*1000);
 window.renderSyncBtn();
 /* ---------- self-update: BUILD goes up by one with every change that is published ---------- */
-const BUILD=3;document.getElementById('build').textContent='build '+BUILD;
+const BUILD=4;document.getElementById('build').textContent='build '+BUILD;
 async function checkUpdate(){
   if(!location.protocol.startsWith('http'))return;
   try{
