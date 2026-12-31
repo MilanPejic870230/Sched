@@ -904,7 +904,7 @@ let bank={bal:0,log:[],worked:{},texts:{},rang:'',exam:false,updated:0};
 try{bank={...bank,...JSON.parse(localStorage.getItem(BKEY)||'{}')};}catch(e){}
 const saveB=()=>{bank.updated=Date.now();bank.log=bank.log.slice(-300);localStorage.setItem(BKEY,JSON.stringify(bank));};
 const ptxt=t=>t%10?(t/10).toFixed(1):String(t/10),plur=t=>ptxt(t)+(t===10?' point':' points'),third=p=>Math.round(p*10/3);
-const REWARDS=[['sauna','Sauna',10],['book','A new book',20],['uber','Uber Eats meal',25,'Which meal?'],['show','A concert, comedy show or museum',35,'Which one?'],
+const REWARDS=[['sauna','Sauna',10],['book','A new book',20,'Which book?'],['uber','Uber Eats meal',25,'Which meal?'],['show','A concert, comedy show or museum',35,'Which one?'],
   ['amz1','Amazon, under $50 CAD',40,'What do you want?'],['amz2','Amazon, over $50 CAD',60,'What do you want?'],['off','A full day off, guilt free',60,'','Sundays don’t count']];
 const EXAM=[['song','One song wandering outside',3],['snack','Good snack',3],['yt','One YouTube video',3],['chess','One 5 min chess game',3],['roll','Stretch or foam roll',3]];
 /* time worked: only while the timer runs; a day starts at 4 am so late nights count for the day before */
@@ -1263,7 +1263,7 @@ function checkReminders(){
 refreshNotifBtn();checkReminders();setInterval(checkReminders,30*1000);
 window.renderSyncBtn();
 /* ---------- self-update: BUILD goes up by one with every change that is published ---------- */
-const BUILD=8;document.getElementById('build').textContent='build '+BUILD;
+const BUILD=9;document.getElementById('build').textContent='build '+BUILD;
 async function checkUpdate(){
   if(!location.protocol.startsWith('http'))return;
   try{
