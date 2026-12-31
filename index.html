@@ -216,8 +216,8 @@
   body.has-bg .dk .evb,body.has-bg .dk .ev.e{background:color-mix(in srgb,var(--c) 52%,#0b1d45);color:#fff}
   body.has-bg .dk .evb::before{background:color-mix(in srgb,var(--c) 60%,#fff)}
   body.has-bg .dk .evrow{border-color:rgba(255,255,255,.18)}body.has-bg .dk .evrow i{background:color-mix(in srgb,var(--c) 70%,#fff)}
-  body.has-bg .pop{background:#14254b;color:#fff;border-color:rgba(255,255,255,.25);color-scheme:dark}body.has-bg .pop .ln>label:first-child{color:rgba(255,255,255,.72)}
-  body.has-bg .pop .cs button.on{box-shadow:0 0 0 2px #14254b,0 0 0 4px #fff}body.has-bg .pop .btn.sec{background:rgba(255,255,255,.16);color:#fff}
+  body.dkt .pop{background:#14254b;color:#fff;border-color:rgba(255,255,255,.25);color-scheme:dark}body.dkt .pop .ln>label:first-child{color:rgba(255,255,255,.72)}
+  body.dkt .pop .cs button.on{box-shadow:0 0 0 2px #14254b,0 0 0 4px #fff}body.dkt .pop .btn.sec{background:rgba(255,255,255,.16);color:#fff}
   @media (max-width:800px){main.wide{padding:10px;height:calc(100vh - 60px);flex:none}.wk{overflow-x:auto}.wk>*{min-width:760px}}
   /* focus tab: one task and its timer on the left, a notepad on the right */
   main.fwide{max-width:none;padding:16px 22px}
@@ -266,6 +266,16 @@
   body.has-bg .dk .fp .on,body.has-bg .dk .fp.up .ck,body.has-bg .dk .fp.up .msg{color:#ff9d93}body.has-bg .dk .fp .on{border-color:#ff9d93!important}body.has-bg nav.dk #c-focus.up{color:#ff9d93}
   @media (max-width:1180px){.fo{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fo .rws{grid-column:1/-1}}
   @media (max-width:800px){.fo{grid-template-columns:minmax(0,1fr)}.fp .ck{font-size:84px}.gy{grid-template-columns:minmax(0,1fr) auto}.gy .wx{grid-column:1/-1;grid-row:2}main.fwide{padding:14px}}
+  /* black text over a light photo */
+  body.has-bg:not(.dkt){--text:#111;--muted:#333;--accent:#b3271a;--chip-text:#1d46ac;color:#111}
+  body.has-bg:not(.dkt) nav,body.has-bg:not(.dkt) .sync-box,body.has-bg:not(.dkt) .side,body.has-bg:not(.dkt) .cal,body.has-bg:not(.dkt) .qa input,body.has-bg:not(.dkt) .group,body.has-bg:not(.dkt) .wk,body.has-bg:not(.dkt) .gy,body.has-bg:not(.dkt) .fp{background:rgba(255,255,255,.42);border-color:rgba(255,255,255,.7)}
+  body.has-bg:not(.dkt) .toast{background:rgba(255,255,255,.88);color:#111;text-shadow:none}body.has-bg:not(.dkt) .toast button{color:#b3271a}body.has-bg:not(.dkt) .toast .close{color:#444}
+  body.has-bg:not(.dkt) .sync-box p,body.has-bg:not(.dkt) .empty,body.has-bg:not(.dkt) .item .when,body.has-bg:not(.dkt) nav .hint,body.has-bg:not(.dkt) .group h3 .sub,body.has-bg:not(.dkt) .chip.none{color:#333}
+  body.has-bg:not(.dkt) .item .when.t{color:#1d46ac}body.has-bg:not(.dkt) .item .when.late{color:#b3271a}body.has-bg:not(.dkt) .cell.other{color:#666}
+  body.has-bg:not(.dkt) .check{border-color:#333}body.has-bg:not(.dkt) .del{color:#444}body.has-bg:not(.dkt) .drop{border-color:#555}body.has-bg:not(.dkt) .dow{background:transparent}
+  body.has-bg:not(.dkt) .fp,body.has-bg:not(.dkt) .gy{--line:rgba(0,0,0,.24)}body.has-bg:not(.dkt) main{--ln:rgba(0,0,0,.17)}body.has-bg:not(.dkt) .gy{--ok:#1d6b34}
+  body.has-bg:not(.dkt) .group h3,body.has-bg:not(.dkt) .item,body.has-bg:not(.dkt) .evrow,body.has-bg:not(.dkt) .cell,body.has-bg:not(.dkt) .dow{border-color:rgba(0,0,0,.17)}
+  body.has-bg:not(.dkt) input::placeholder,body.has-bg:not(.dkt) textarea::placeholder{color:#4a4a4a;opacity:1}
   @media (max-width:800px){body.has-bg nav{margin:0;border-radius:0 0 18px 18px;height:auto}}
 </style>
 </head>
@@ -1093,7 +1103,7 @@ function renderSync(){
     <label class="drop" id="sndDrop">Drop an mp3 here or click to choose<input type="file" id="sndFile" accept="audio/*"></label></div>
     <div class="sync-box"><h3>Background photo</h3><p>Drop a photo and the whole app turns into frosted glass over it. Saved on this device.</p>
     <label class="drop" id="bgDrop">Drop a photo here or click to choose<input type="file" id="bgFile" accept="image/*"></label>
-    ${window.BgAPI.url?`<div class="bgprev"><img src="${window.BgAPI.url}"><button class="btn sec" id="bgClear">Remove photo</button></div>`:'<p><button class="btn sec" id="bgGlitter">Use blue glitter</button></p>'}</div>`;
+    ${window.BgAPI.url?`<div class="bgprev"><img src="${window.BgAPI.url}"><button class="btn sec" id="bgClear">Remove photo</button></div><p>Text color: <button class="btn sec" data-txt="black">Black</button> <button class="btn sec" data-txt="white">White</button></p>`:'<p><button class="btn sec" id="bgGlitter">Use blue glitter</button></p>'}</div>`;
   const keep=['sndName','syncJoinInput'].map(id=>{const el=document.getElementById(id);return el?[id,el.value,document.activeElement===el]:null}).filter(Boolean);
   main.innerHTML=`<h2>Sync &amp; settings</h2>${box}${soundBox}${backupHTML()}`;wireBackup();
   keep.forEach(([id,v,f])=>{const el=document.getElementById(id);if(el){el.value=v;if(f)el.focus();}});
@@ -1109,7 +1119,8 @@ function renderSync(){
     const name=document.getElementById('sndName').value.trim()||file.name.replace(/\.[^.]+$/,'');await snd.add(file,name);renderSync();});
   wire('bgDrop','bgFile',async file=>{if(!file.type.startsWith('image/')){alert('Please pick an image');return;}await window.BgAPI.set(file);renderSync();});
   const bc=document.getElementById('bgClear');if(bc)bc.onclick=async()=>{await window.BgAPI.clear();renderSync();};
-  const bg=document.getElementById('bgGlitter');if(bg)bg.onclick=()=>{localStorage.removeItem(BGKEY);window.BgAPI.apply(BG_DEFAULT);renderSync();};
+  main.querySelectorAll('[data-txt]').forEach(b=>b.onclick=()=>window.BgAPI.text(b.dataset.txt));
+  const bg=document.getElementById('bgGlitter');if(bg)bg.onclick=()=>{localStorage.removeItem(BGKEY);localStorage.removeItem(TXKEY);window.BgAPI.apply(BG_DEFAULT);renderSync();};
   const api=window.SyncAPI||{};
   const q=id=>document.getElementById(id);
   if(q('syncCreate'))q('syncCreate').onclick=()=>api.create&&api.create();
@@ -1212,10 +1223,13 @@ Media.all().then(rows=>{rows.forEach(([k,v])=>{if(k.startsWith('snd:')&&v&&v.blo
   const saved=localStorage.getItem(SNDKEY);if(saved&&SOUNDS[saved])soundId=saved;}).catch(()=>{});
 // built-in wallpaper: photo by Tamanna Rumee, unsplash.com/photos/R7A94STmdI8 (Unsplash License)
 const BG_DEFAULT='https://images.unsplash.com/photo-1606978302477-86dbf8a8bdef?auto=format&fit=crop&w=2880&q=80',BGKEY='sched.bg';
+const TXKEY='sched.bgtext'; // text over the photo: white on the built-in one, black on your own, unless you pick
 window.BgAPI={url:null,
-  apply(blob){if(this.url)URL.revokeObjectURL(this.url);document.body.classList.toggle('bg-default',blob===BG_DEFAULT);if(!blob){this.url=null;this.img=null;document.body.classList.remove('has-bg');document.querySelectorAll('.dk').forEach(e=>e.classList.remove('dk'));document.body.style.removeProperty('--bgimg');return;}this.url=typeof blob==='string'?blob:URL.createObjectURL(blob);document.body.style.setProperty('--bgimg',`url("${this.url}")`);document.body.classList.add('has-bg');this.img=null;this.contrast();},
+  white(){const t=localStorage.getItem(TXKEY);return t?t==='white':this.url===BG_DEFAULT;},
+  text(t){localStorage.setItem(TXKEY,t);this.contrast();},
+  apply(blob){if(this.url)URL.revokeObjectURL(this.url);document.body.classList.toggle('bg-default',blob===BG_DEFAULT);if(!blob){this.url=null;this.img=null;document.body.classList.remove('has-bg','dkt');document.querySelectorAll('.dk').forEach(e=>e.classList.remove('dk'));document.body.style.removeProperty('--bgimg');return;}this.url=typeof blob==='string'?blob:URL.createObjectURL(blob);document.body.style.setProperty('--bgimg',`url("${this.url}")`);document.body.classList.add('has-bg');this.img=null;this.contrast();},
   img:null,
-  contrast(){if(!this.url)return;document.querySelector('nav').classList.add('dk');document.getElementById('main').classList.add('dk');},
+  contrast(){if(!this.url)return;const w=this.white();document.querySelector('nav').classList.toggle('dk',w);document.getElementById('main').classList.toggle('dk',w);document.body.classList.toggle('dkt',w);},
   async set(file){await Media.set('bg',file);localStorage.removeItem(BGKEY);this.apply(file);},
   async clear(){await Media.del('bg');localStorage.setItem(BGKEY,'none');this.apply(null);}};
 const bgStart=b=>{if(b)window.BgAPI.apply(b);else if(localStorage.getItem(BGKEY)!=='none')window.BgAPI.apply(BG_DEFAULT);};
@@ -1263,7 +1277,7 @@ function checkReminders(){
 refreshNotifBtn();checkReminders();setInterval(checkReminders,30*1000);
 window.renderSyncBtn();
 /* ---------- self-update: BUILD goes up by one with every change that is published ---------- */
-const BUILD=9;document.getElementById('build').textContent='build '+BUILD;
+const BUILD=10;document.getElementById('build').textContent='build '+BUILD;
 async function checkUpdate(){
   if(!location.protocol.startsWith('http'))return;
   try{
