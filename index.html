@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Schedule</title>
-<meta name="claude:search" content="Schedule, a to-do list and reminder web app. Type tasks with natural dates such as dentist fri 2pm, tick them off, and see them in a list, a week or a month. The week view has a checklist on top and an hour-by-hour calendar below, where you click or drag to add, move and repeat events. A focus tab has a countdown timer for one task, a notepad, points to spend on rewards, and a counter of hours worked today that unlocks the gym. Light, simple layout with a red accent, similar to Todoist.">
+<meta name="claude:search" content="Schedule, a to-do list and reminder web app. Type tasks with natural dates such as dentist fri 2pm, tick them off, and see them in a month or a week. The week view has a checklist on top and an hour-by-hour calendar below, where you click or drag to add, move and repeat events. A focus tab has a countdown timer for one task, a notepad, points to spend on rewards, and a counter of hours worked today that unlocks the gym. Light, simple layout with a red accent, similar to Todoist.">
 <meta name="theme-color" content="#db4c3f">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -35,7 +35,6 @@
   .sync-box input{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:6px;width:200px}
   .btn{all:unset;cursor:pointer;padding:7px 12px;border-radius:6px;background:var(--accent);color:#fff;font-weight:600;font-size:13px}
   .btn.sec{background:#eee;color:#333}
-  #welcome .btn{display:inline-block;margin:4px 4px 0 0}#welcome{margin-bottom:22px}
   .link{word-break:break-all;font-size:12px;color:var(--chip-text)}
   nav .notif.on{color:#2a7a2a;border-color:#bfe3bf;background:#f1faf1}
   nav kbd{background:#fff;border:1px solid #ddd;border-radius:4px;padding:0 5px;font-family:inherit}
@@ -287,20 +286,10 @@ try{window.localStorage.getItem('x')}catch(e){const m={};Object.defineProperty(w
 <div class="app">
   <nav>
     <h1>Schedule</h1>
-    <button data-view="upcoming">List view <span class="count" id="c-upcoming"></span></button>
-    <button data-view="week">Week view</button>
     <button data-view="calendar">Month view</button>
+    <button data-view="week">Week view</button>
     <button data-view="focus">Focus <span class="count" id="c-focus"></span></button>
-    <div class="hint">
-      Type dates naturally:<br>
-      "9:30 am tmr meeting"<br>
-      "dentist fri 2pm"<br>
-      "pay rent 1st"<br>
-      "gym in 3 days"<br>
-      "report next mon"<br><br>
-      <kbd>q</kbd> quick add &nbsp; <kbd>1</kbd>–<kbd>4</kbd> tabs
-    </div>
-    <div class="hint" style="margin-top:4px;color:var(--muted);font-size:11px">v21 · <span id="build"></span></div>
+    <div class="hint" style="margin-top:auto;color:var(--muted);font-size:11px">v21 · <span id="build"></span></div>
     <button id="notif" class="notif">Enable reminders</button>
     <button id="syncBtn" class="notif">Sync: …</button>
     <button id="installBtn" class="notif" style="display:none">Install app</button>
@@ -317,9 +306,6 @@ window.FIREBASE_CONFIG = null;
 <script>
 /* ---------- storage ---------- */
 const KEY='sched.items.v1';
-// a new device starts empty and gets a welcome card until it is dismissed
-const WKEY='sched.welcome';
-let welcome=localStorage.getItem(WKEY)||(localStorage.getItem(KEY)?'done':'show');
 let items=localStorage.getItem(KEY)?JSON.parse(localStorage.getItem(KEY)):[];
 const save=(push=true)=>{localStorage.setItem(KEY,JSON.stringify(items));if(push&&window.__syncPush)window.__syncPush();};
 const live=()=>items.filter(i=>!i.deleted&&i.kind!=='event'); // tasks; calendar events have their own list
@@ -453,7 +439,7 @@ function parse(raw, base=new Date()){
 }
 
 /* ---------- state ---------- */
-let view=localStorage.getItem('sched.view')||'upcoming';if(view==='inbox')view='upcoming'; // the inbox is now part of the list
+let view=localStorage.getItem('sched.view');if(!['calendar','week','focus','sync'].includes(view))view='calendar';
 let calMonth=startOfDay(new Date());calMonth.setDate(1);
 let selDay=ymd(new Date());
 let showDone=false;
@@ -522,65 +508,12 @@ function itemHTML(it,opts={}){
     <button class="del" title="Delete">×</button>
   </div>`;
 }
-const TRY=['9:30 am tmr meeting','dentist fri 2pm','pay rent 1st','gym in 3 days','buy milk'];
-function welcomeHTML(){
-  if(welcome!=='show')return'';
-  return `<div class="sync-box" id="welcome"><h3>Welcome to Schedule</h3>
-    <p>Type a task the way you'd say it and press Enter. Schedule picks out the date and time. Tap one to try it:</p>
-    <div class="snd-grid">${TRY.map(t=>`<button class="snd" data-try="${t}">${t}</button>`).join('')}</div>
-    <p>Tap the circle when it's done. Tap a title to rename it, or retype a date there to move it. A task with no date goes under No date, at the bottom of the list.</p>
-    <p><button class="btn" id="wOk">Got it</button> <button class="btn sec" id="wRem">Enable reminders</button> <button class="btn sec" id="wSync">Sync my devices</button></p></div>`;
-}
-function wireWelcome(){
-  const w=document.getElementById('welcome');if(!w)return;
-  w.querySelectorAll('[data-try]').forEach(b=>b.onclick=()=>{const q=document.getElementById('qa');q.value=b.dataset.try;q.dispatchEvent(new Event('input'));q.focus();});
-  w.querySelector('#wOk').onclick=()=>{welcome='done';localStorage.setItem(WKEY,welcome);render();};
-  w.querySelector('#wRem').onclick=()=>document.getElementById('notif').click();
-  w.querySelector('#wSync').onclick=()=>{view='sync';render();};
-}
-function groupHTML(title,sub,list,opts={},cls=''){
-  const occ=opts.occ||[];if(!list.length&&!occ.length&&!opts.showEmpty)return'';
-  const rows=[...list.map(i=>({m:i.date&&!i.allDay?taskMin(i):-1,h:itemHTML(i,opts)})),...occ.map(([ev,k])=>({m:ev.s,h:evrowHTML(ev,k)}))];if(occ.length)rows.sort((a,b)=>a.m-b.m);
-  return `<div class="group"><h3 class="${cls}">${title}${sub?`<span class="sub">${sub}</span>`:''}</h3>${rows.length?rows.map(r=>r.h).join(''):'<div class="empty">Nothing here</div>'}</div>`;
-}
 const sortItems=(a,b)=>{
   if(a.date&&b.date){const dd=startOfDay(new Date(a.date))-startOfDay(new Date(b.date));if(dd)return dd;if(a.allDay!==b.allDay)return a.allDay?-1:1;return new Date(a.date)-new Date(b.date)}
   return a.created-b.created;
 };
 const visible=list=>list.filter(i=>showDone||!i.done).sort(sortItems);
 
-function renderUpcoming(){
-  const today=startOfDay(new Date());
-  const dated=live().filter(i=>i.date);
-  const overdue=visible(dated.filter(i=>!i.done&&startOfDay(new Date(i.date))<today));
-  let html=`<h2>List view</h2>${quickAddHTML('qa','Add… e.g. "9:30 am tmr meeting with Sam" or just "buy milk"')}`;
-  html+=welcomeHTML();
-  html+=groupHTML('Overdue','',overdue,{},'overdue');
-  for(let n=0;n<14;n++){
-    const day=addDays(today,n);
-    const list=visible(dated.filter(i=>sameDay(new Date(i.date),day)));
-    const label=fmtDay(day);
-    const sub=n<2?day.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'}):'';
-    html+=groupHTML(label,sub,list,{hideDay:true,showEmpty:n<2,occ:occsOn(ymd(day)).map(ev=>[ev,ymd(day)])});
-  }
-  const later=visible(dated.filter(i=>startOfDay(new Date(i.date))>=addDays(today,14)));
-  html+=groupHTML('Later','',later,{});
-  html+=groupHTML('No date','',visible(live().filter(i=>!i.date)));
-  if(showDone)html+=groupHTML('Completed earlier','',dated.filter(i=>i.done&&startOfDay(new Date(i.date))<today).sort((a,b)=>sortItems(b,a)));
-  html+=`<button class="toggle" id="tg">${showDone?'Hide':'Show'} completed</button>`;
-  main.innerHTML=html;wireQuickAdd('qa');wireOverdue(overdue);
-}
-// "Move to today" on the Overdue heading: keeps each task's time of day, undoable
-function wireOverdue(overdue){
-  const h=main.querySelector('h3.overdue');if(!h||!overdue.length)return;
-  const b=document.createElement('button');b.className='toggle';b.textContent='Move to today';b.style.marginLeft='auto';b.style.fontWeight='400';h.appendChild(b);
-  b.onclick=()=>{
-    const now=new Date(),old=overdue.map(it=>[it,it.date]);
-    const stamp=()=>{old.forEach(([it])=>{it.updated=Date.now();delete notified[it.id];});localStorage.setItem(NKEY,JSON.stringify(notified));save();render();};
-    old.forEach(([it,was])=>{const d=new Date(was);d.setFullYear(now.getFullYear(),now.getMonth(),now.getDate());it.date=d.toISOString();});stamp();
-    toast(`Moved ${old.length} task${old.length===1?'':'s'} to today`,()=>{old.forEach(([it,was])=>{it.date=was;});stamp();});
-  };
-}
 function renderCalendar(){
   const today=new Date();
   const first=new Date(calMonth);const start=addDays(first,-first.getDay());
@@ -596,7 +529,7 @@ function renderCalendar(){
       ${evs.length>3?`<div class="more">+${evs.length-3} more</div>`:''}
     </div>`;
   }
-  const sel=new Date(selDay+'T00:00:00');
+  const sel=new Date(selDay+'T00:00:00'),undated=visible(live().filter(i=>!i.date));
   const dayItems=visible(live().filter(it=>it.date&&ymd(new Date(it.date))===selDay));
   main.innerHTML=`<div class="cal-head">
       <h2>${calMonth.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</h2>
@@ -609,6 +542,7 @@ function renderCalendar(){
         ${quickAddHTML('qa','Add to this day… e.g. "lunch 12:30"')}
         ${occsOn(selDay).map(ev=>evrowHTML(ev,selDay)).join('')}${dayItems.length?dayItems.map(i=>itemHTML(i,{hideDay:true})).join(''):occsOn(selDay).length?'':'<div class="empty">Nothing here</div>'}
         <div style="margin-top:10px"><button class="toggle" id="tg">${showDone?'Hide':'Show'} completed</button></div>
+        ${undated.length?`<h3 style="margin-top:22px">No date</h3>${undated.map(i=>itemHTML(i)).join('')}`:''}
       </div>
     </div>`;
   wireQuickAdd('qa',sel);
@@ -1157,10 +1091,8 @@ function render(){
   localStorage.setItem('sched.view',view);
   document.querySelectorAll('nav button[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
   main.classList.toggle('wide',view==='week');main.classList.toggle('fwide',view==='focus');
-  ({upcoming:renderUpcoming,week:renderWeek,calendar:renderCalendar,focus:renderFocus,sync:renderSync})[view]();
+  ({week:renderWeek,calendar:renderCalendar,focus:renderFocus,sync:renderSync})[view]();
   const today=startOfDay(new Date());
-  document.getElementById('c-upcoming').textContent=live().filter(i=>!i.done).length||'';
-  wireWelcome();
   const tg=document.getElementById('tg');if(tg)tg.onclick=()=>{showDone=!showDone;render()};
   if(focused!==null){const q=document.getElementById('qa');if(q){if(typed){q.value=typed;q.dispatchEvent(new Event('input'));}q.focus();}}
 }
@@ -1238,11 +1170,6 @@ Media.get('bg').then(b=>{if(b)window.BgAPI.apply(b);}).catch(()=>{});
 let _rz;const _rc=()=>{clearTimeout(_rz);_rz=setTimeout(()=>window.BgAPI.contrast(),120);};addEventListener('resize',_rc);addEventListener('scroll',_rc,{passive:true});new MutationObserver(_rc).observe(document.getElementById('main'),{childList:true});
 document.addEventListener('keydown',e=>{
   if((e.metaKey||e.ctrlKey)&&e.key==='z'&&!e.target.matches('input,textarea')){e.preventDefault();doUndo();return;}
-  if(e.target.matches('input,textarea,select')||pop||e.metaKey||e.ctrlKey||e.altKey)return;
-  if(e.key==='q'){e.preventDefault();if(view==='week'){const t=ymd(new Date());addDay=t>=weekStart&&t<=dadd(weekStart,6)?t:weekStart;render();}const q=document.getElementById(view==='focus'?'fN':'qa');if(q)q.focus();}
-  if(e.key==='1'){view='upcoming';render()}if(e.key==='2'){weekScroll=null;view='week';render()}if(e.key==='3'){view='calendar';render()}if(e.key==='4'){view='focus';render()}
-  if(view==='focus'&&e.key===' '&&!e.target.matches('button')){const b=document.getElementById(fx.state==='run'?'fPause':'fGo');if(b){e.preventDefault();b.click();}}
-  if(view==='week'&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){weekStart=dadd(weekStart,e.key==='ArrowLeft'?-7:7);addDay=null;render()}
 });
 render();
 
@@ -1251,9 +1178,10 @@ const NKEY='sched.notified.v1';
 let notified=JSON.parse(localStorage.getItem(NKEY)||'{}');
 const notifBtn=document.getElementById('notif');
 function refreshNotifBtn(){
-  if(!('Notification' in window)){notifBtn.textContent='Reminders unsupported here';notifBtn.disabled=true;return;}
+  if(!('Notification' in window)){notifBtn.style.display='none';return;}
   const on=Notification.permission==='granted';
   notifBtn.classList.toggle('on',on);
+  notifBtn.style.display=Notification.permission==='denied'?'none':''; // blocked: the button can't do anything
   notifBtn.textContent=on?'Reminders on':(Notification.permission==='denied'?'Reminders blocked in browser':'Enable reminders');
 }
 notifBtn.onclick=async()=>{if(!('Notification' in window))return;await Notification.requestPermission();refreshNotifBtn();if(Notification.permission==='granted')notify('Reminders on','You\'ll get a ping when a task\'s time arrives (while Schedule is open or installed).');};
@@ -1277,7 +1205,7 @@ function checkReminders(){
 refreshNotifBtn();checkReminders();setInterval(checkReminders,30*1000);
 window.renderSyncBtn();
 /* ---------- self-update: BUILD goes up by one with every change that is published ---------- */
-const BUILD=10;document.getElementById('build').textContent='build '+BUILD;
+const BUILD=11;document.getElementById('build').textContent='build '+BUILD;
 async function checkUpdate(){
   if(!location.protocol.startsWith('http'))return;
   try{
