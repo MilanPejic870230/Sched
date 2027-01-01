@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Schedule</title>
-<meta name="claude:search" content="Schedule, a to-do list and reminder web app. Type tasks with natural dates such as dentist fri 2pm, tick them off, and see them in a month or a week. The week view has a checklist on top and an hour-by-hour calendar below, where you click or drag to add, move and repeat events. A focus tab has a countdown timer for one task, a notepad, points to spend on rewards, and a counter of hours worked today that unlocks the gym. Light, simple layout with a red accent, similar to Todoist.">
+<meta name="claude:search" content="Schedule, a to-do list and reminder web app. Type tasks with natural dates such as dentist fri 2pm, tick them off, and see them in a month or a week. The week view has a checklist on top and an hour-by-hour calendar below, where you click or drag to add, move and repeat events. A focus tab has a countdown timer for one task, points to spend on rewards, and a counter of hours worked today that unlocks the gym. Light, simple layout with a red accent, similar to Todoist.">
 <meta name="theme-color" content="#db4c3f">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -221,9 +221,9 @@
   body.dkt .pop{background:#14254b;color:#fff;border-color:rgba(255,255,255,.25);color-scheme:dark}body.dkt .pop .ln>label:first-child{color:rgba(255,255,255,.72)}
   body.dkt .pop .cs button.on{box-shadow:0 0 0 2px #14254b,0 0 0 4px #fff}body.dkt .pop .btn.sec{background:rgba(255,255,255,.16);color:#fff}
   @media (max-width:800px){main.wide{padding:10px;height:calc(100vh - 60px);flex:none}.wk{overflow-x:auto}.wk>*{min-width:760px}}
-  /* focus tab: one task and its timer on the left, a notepad on the right */
+  /* focus tab: one task and its timer on the left, rewards on the right */
   main.fwide{max-width:none;padding:16px 22px}
-  .fo{display:grid;grid-template-columns:minmax(0,11fr) minmax(0,8fr) minmax(0,9fr);gap:16px;align-items:stretch}
+  .fo{display:grid;grid-template-columns:minmax(0,11fr) minmax(0,8fr);gap:16px;align-items:stretch}
   @media (min-width:1181px){main.fwide{display:flex;flex-direction:column;overflow:hidden}.fo{flex:1;min-height:0;max-height:820px;grid-template-rows:minmax(0,1fr)}.fp{min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(128,128,128,.5) transparent}}
   /* work counter: the gym opens at 2.5 hours */
   .gy{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 24px;margin-bottom:16px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 26px;align-items:center;--ok:#2a7a2a}
@@ -252,9 +252,7 @@
   .fp .bt{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:auto}.fp .bt:has(+.wo){margin-bottom:0}
   .fp .bt button{border-radius:10px;font-size:15px;font-weight:600;padding:10px 18px}.fp .bt .go{background:var(--accent);border-color:var(--accent);color:#fff}.fp .bt .go:hover{background:#c43f33}
   .fp.up .ck,.fp.up .msg{color:var(--accent)}.fp .msg{font-size:17px;margin:0 0 16px}
-  .fp textarea{flex:1;min-height:220px;width:100%;resize:none;font:inherit;font-size:16px;line-height:1.55;color:inherit;background:transparent;border:0;outline:none;padding:4px 0}
   .fp .ntop{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:1px solid var(--line);margin-bottom:8px;padding-bottom:8px}.fp .ntop b{font-size:17px}
-  .fp .nbot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding-top:10px;font-size:13px;color:var(--muted)}
   .fp .pt{font-size:40px;line-height:1;font-variant-numeric:lining-nums tabular-nums}.fp .pt small{font-size:15px;color:var(--muted)}
   .rw{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}.rw>div{flex:1;min-width:0;line-height:1.25}.rw small{color:var(--muted);font-size:12px}
   .rw input{width:100%;font:inherit;font-size:14px;color:inherit;background:transparent;border:0;border-bottom:1px dashed var(--line);padding:3px 0;outline:none}.rw input:focus{border-bottom:1px solid var(--accent)}
@@ -264,9 +262,8 @@
   nav #c-focus{font-variant-numeric:lining-nums tabular-nums}nav #c-focus.up{color:var(--accent);font-weight:600}
   body.has-bg .gy,body.has-bg .fp{background:rgba(255,255,255,.13);backdrop-filter:blur(8px) saturate(1.3);-webkit-backdrop-filter:blur(8px) saturate(1.3);border-color:rgba(255,255,255,.35)}
   body.has-bg .dk .gy{--ok:#8fe3ad}body.has-bg .dk .fp .mn.need .lb{color:#ff9d93}
-  body.has-bg .dk .fp{--line:rgba(255,255,255,.3)}body.has-bg .dk .fp input::placeholder{color:rgba(255,255,255,.62)}body.has-bg .dk .fp textarea::placeholder{color:rgba(255,255,255,.6)}
+  body.has-bg .dk .fp{--line:rgba(255,255,255,.3)}body.has-bg .dk .fp input::placeholder{color:rgba(255,255,255,.62)}
   body.has-bg .dk .fp .on,body.has-bg .dk .fp.up .ck,body.has-bg .dk .fp.up .msg{color:#ff9d93}body.has-bg .dk .fp .on{border-color:#ff9d93!important}body.has-bg nav.dk #c-focus.up{color:#ff9d93}
-  @media (max-width:1180px){.fo{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fo .rws{grid-column:1/-1}}
   @media (max-width:800px){.fo{grid-template-columns:minmax(0,1fr)}.fp .ck{font-size:84px}.gy{grid-template-columns:minmax(0,1fr) auto}.gy .wx{grid-column:1/-1;grid-row:2}main.fwide{padding:14px}}
   /* black text over a light photo */
   body.has-bg:not(.dkt){--text:#111;--muted:#333;--accent:#b3271a;--chip-text:#1d46ac;color:#111}
@@ -870,9 +867,9 @@ function dragTask(e,el){
   });
 }
 
-/* ---------- focus: one task, a timer, and a notepad for stray thoughts ---------- */
+/* ---------- focus: one task, a timer, and points to spend ---------- */
 const FKEY='sched.focus';
-let fx={state:'idle',title:'',taskId:null,len:1500,left:1500,endAt:0,notes:'',spare:0,pts:null,plan:1500,extra:0,late:false,mark:0,got:0}; // state: idle | run | pause | up | done; seconds
+let fx={state:'idle',title:'',taskId:null,len:1500,left:1500,endAt:0,spare:0,pts:null,plan:1500,extra:0,late:false,mark:0,got:0}; // state: idle | run | pause | up | done; seconds
 try{fx={...fx,...JSON.parse(localStorage.getItem(FKEY)||'{}')};}catch(e){}
 const saveF=()=>localStorage.setItem(FKEY,JSON.stringify(fx));
 /* points are kept in tenths, so a third of 5 is an honest 1.7 */
@@ -892,7 +889,13 @@ function bankTime(){if(fx.state!=='run')return;const s=running(),k=wday(fx.mark|
 const isLate=()=>fx.late||fx.state==='up'||(fx.extra>0&&leftF()<=fx.extra);
 const leftF=()=>fx.state==='run'?Math.max(0,(fx.endAt-Date.now())/1000):fx.left;
 const clockF=s=>{s=Math.ceil(s);const h=Math.floor(s/3600);return(h?h+':'+pad(Math.floor(s%3600/60)):Math.floor(s/60))+':'+pad(s%60)};
-const linesF=()=>fx.notes.split('\n').map(l=>l.replace(/^\s*[-*•]\s*/,'').trim()).filter(Boolean);
+/* lines of text become tasks (the focus tab used to have a notepad) */
+function notesToTasks(text){
+  for(const l of text.split('\n').map(l=>l.replace(/^\s*[-*•]\s*/,'').trim()).filter(Boolean)){const p=parse(l),t=p.title;
+    items.push({id:uid(),title:t||l,date:t&&p.date?p.date.toISOString():null,allDay:!!t&&p.allDay,done:false,created:Date.now(),updated:Date.now()});}
+  save();
+}
+if(typeof fx.notes==='string'){if(fx.notes.trim())notesToTasks(fx.notes);delete fx.notes;saveF();}
 let alarmCtx=null; // opened by the Start click, because browsers only allow sound after one
 function armAlarm(){try{alarmCtx=alarmCtx||new (window.AudioContext||window.webkitAudioContext)();alarmCtx.resume();}catch(e){}}
 function ringF(){try{const c=alarmCtx;if(!c)return;c.resume();[0,.35,.7,1.6,1.95,2.3].forEach(d=>tone(c,c.currentTime,880,d,.5,'sine',.3));}catch(e){}}
@@ -930,7 +933,7 @@ function finishF(){
   bank.bal+=got;bank.log.push({t:Date.now(),name:fx.title||'Focus time',pts:got,late});saveB();
   goF({state:'done',spare:late?0:Math.round(l-fx.extra),left:l,got,late});ding();
   change(`Finished${fx.title?' “'+fx.title+'”':''}: ${plur(got)}`,()=>{if(it){it.done=true;it.updated=Date.now();}});
-  const u=undoFn;undoFn=()=>{bank.bal-=got;bank.log.pop();saveB();fx={...was,notes:fx.notes,endAt:Date.now()+l*1000,mark:Date.now()};saveF();u();};
+  const u=undoFn;undoFn=()=>{bank.bal-=got;bank.log.pop();saveB();fx={...was,endAt:Date.now()+l*1000,mark:Date.now()};saveF();u();};
 }
 function redeem(id){
   const r=[...REWARDS,...EXAM].find(x=>x[0]===id),cost=r[2]*10;
@@ -941,12 +944,6 @@ function redeem(id){
 }
 const rewardHTML=([id,name,cost,ask,note])=>{const can=bank.bal>=cost*10;
   return `<div class="rw ${can?'can':''}"><div>${name}${note?` <small>${note}</small>`:''}${ask?`<input id="rw-${id}" data-tx="${id}" autocomplete="off" placeholder="${ask}" aria-label="${name}: ${ask}" value="${esc(bank.texts[id]||'')}">`:''}</div><button data-rw="${id}" aria-label="${name}, ${cost} points${can?', get it':''}"><b>${cost}</b>${can?'Get it':ptxt(cost*10-bank.bal)+' to go'}</button></div>`;};
-function notesToTasks(){
-  const lines=linesF(),before=fx.notes,bad=[];if(!lines.length)return;
-  change(`Added ${lines.length} task${lines.length===1?'':'s'}`,()=>{lines.forEach(l=>{const p=parse(l);if(!p.title){bad.push(l);return;}
-    items.push({id:uid(),title:p.title,date:p.date?p.date.toISOString():null,allDay:p.allDay,done:false,created:Date.now(),updated:Date.now()});});fx.notes=bad.join('\n');saveF();});
-  const u=undoFn;undoFn=()=>{fx.notes=before+(fx.notes?'\n'+fx.notes:'');saveF();u();};
-}
 function renderFocus(){
   const old=document.activeElement&&main.contains(document.activeElement)&&/^(f[NT]|rw-)/.test(document.activeElement.id)?document.activeElement:null,keep=old&&[old.id,old.selectionStart,old.selectionEnd];
   const s=fx.state,idle=s==='idle',end=addDays(startOfDay(new Date()),1),mins=Math.round(fx.len/60);
@@ -967,16 +964,10 @@ function renderFocus(){
       <div class="bt">${idle?btn('fGo','Start',1):s==='run'?btn('fDone','I finished it',1)+btn('fPause','Pause')+btn('fMore','+5 min')+btn('fStop','Stop')
         :s==='pause'?btn('fGo','Resume',1)+btn('fDone','I finished it')+btn('fStop','Stop'):s==='up'?btn('fDone','Yes, done',1)+btn('fMore10','10 more minutes')+btn('fStop','Not yet, stop here'):btn('fNew','Next task',1)}</div>${idle||s==='done'?'':'<p class="wo" id="fW"></p>'}
     </section>
-    <section class="fp"><div class="ntop"><b>Notepad</b><label for="fN" style="margin:0">for later, not now</label></div>
-      <textarea id="fN" placeholder="Something popped into your head? Put it here, one per line, and go back to your task." aria-label="Notepad">${esc(fx.notes)}</textarea>
-      <div class="nbot"><button class="btn sec" id="fAdd"></button><span>Dates work here too, like “email Sam fri”</span></div></section>
     <section class="fp rws"><div class="ntop"><b>Rewards</b><span class="pt">${ptxt(bank.bal)} <small>${bank.bal===10?'point':'points'}</small></span></div>
       ${REWARDS.map(rewardHTML).join('')}
       <details id="fX" ${bank.exam?'open':''}><summary>Exam season</summary>${EXAM.map(rewardHTML).join('')}</details></section></div>`;
   const $=id=>document.getElementById(id),on=(id,f)=>{const e=$(id);if(e)e.onclick=f;};
-  const label=()=>{const n=linesF().length;$('fAdd').textContent=n?`Turn ${n} note${n===1?'':'s'} into ${n===1?'a task':'tasks'}`:'Turn notes into tasks';};label();
-  $('fN').oninput=e=>{fx.notes=e.target.value;saveF();label();};
-  on('fAdd',()=>linesF().length?notesToTasks():$('fN').focus());
   main.querySelectorAll('[data-rw]').forEach(b=>b.onclick=()=>redeem(b.dataset.rw));
   main.querySelectorAll('[data-tx]').forEach(e=>e.oninput=()=>{bank.texts[e.dataset.tx]=e.value;saveB();});
   $('fX').ontoggle=()=>{if(bank.exam!==$('fX').open){bank.exam=$('fX').open;saveB();}};
@@ -992,7 +983,7 @@ function renderFocus(){
     $('fM').oninput=e=>{const m=Math.round(+e.target.value);if(m>=1&&m<=600){fx.len=fx.left=m*60;saveF();main.querySelectorAll('[data-min]').forEach(b=>b.classList.toggle('on',+b.dataset.min===m));paintF();}};
     $('fM').onkeydown=e=>{if(e.key==='Enter')$('fGo').click();};
   }
-  on('fGo',()=>{fx.title=fx.title.trim();if(idle){if(!fx.pts){$('fPts').classList.add('need');$('fPm').textContent='How many points is it worth?';$('fP').focus();return;}Object.assign(fx,{left:fx.len,plan:fx.len,extra:0,late:false,got:0});}startF(fx.left);if(idle)$('fN')&&document.activeElement&&document.activeElement.blur();});
+  on('fGo',()=>{fx.title=fx.title.trim();if(idle){if(!fx.pts){$('fPts').classList.add('need');$('fPm').textContent='How many points is it worth?';$('fP').focus();return;}Object.assign(fx,{left:fx.len,plan:fx.len,extra:0,late:false,got:0});}startF(fx.left);if(idle&&document.activeElement)document.activeElement.blur();});
   on('fPause',()=>goF({left:leftF(),state:'pause'}));
   on('fMore',()=>{fx.len+=300;goF({endAt:fx.endAt+300e3,extra:fx.extra+300});});
   on('fMore10',()=>{fx.len=600;startF(600);});
@@ -1030,13 +1021,13 @@ function importBackup(text){
   if(bk&&Number.isInteger(bk.bal)&&Array.isArray(bk.log)&&bk.worked&&typeof bk.worked==='object'&&bk.texts&&typeof bk.texts==='object'&&(+bk.updated||0)>(bank.updated||0)){
     const num=o=>Object.fromEntries(Object.entries(o).filter(([k,v])=>isYmd(k)&&Number.isFinite(v))),str=o=>Object.fromEntries(Object.entries(o).filter(([,v])=>typeof v==='string'));
     bank={...bank,bal:bk.bal,log:bk.log,worked:num(bk.worked),texts:str(bk.texts),rang:String(bk.rang||''),exam:!!bk.exam};saveB();pts=true;}
-  if(typeof data.notes==='string'&&data.notes&&!fx.notes){fx.notes=data.notes;saveF();}
+  if(typeof data.notes==='string'&&data.notes.trim()&&n){notesToTasks(data.notes);} // from a backup made before the notepad went away
   if(pts&&!n)return 'Restored your points.';
   return n?`Restored ${n} item${n===1?'':'s'}.`:'Nothing new in that file; everything in it is already here.';
 }
 function wireBackup(){
   document.getElementById('bkExport').onclick=()=>{
-    const blob=new Blob([JSON.stringify({app:'sched',format:1,exported:new Date().toISOString(),items:items.filter(i=>!i.deleted),bank,notes:fx.notes},null,1)],{type:'application/json'});
+    const blob=new Blob([JSON.stringify({app:'sched',format:1,exported:new Date().toISOString(),items:items.filter(i=>!i.deleted),bank},null,1)],{type:'application/json'});
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`sched-backup-${ymd(new Date())}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
   };
   const f=document.getElementById('bkImport');
@@ -1238,7 +1229,7 @@ function checkReminders(){
 refreshNotifBtn();checkReminders();setInterval(checkReminders,30*1000);
 window.renderSyncBtn();
 /* ---------- self-update: BUILD goes up by one with every change that is published ---------- */
-const BUILD=13;document.getElementById('build').textContent='build '+BUILD;
+const BUILD=14;document.getElementById('build').textContent='build '+BUILD;
 async function checkUpdate(){
   if(!location.protocol.startsWith('http'))return;
   try{
