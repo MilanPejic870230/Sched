@@ -235,9 +235,7 @@
   .gy .ic .db{opacity:.45}.gy.open .ic,.gy.open .wx b{color:var(--ok)}.gy.open .ic .db{opacity:1}.gy.open .bar i{background:var(--ok)}
   .fp{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px 24px;display:flex;flex-direction:column}
   .fp label{font-size:13px;color:var(--muted);margin-bottom:6px}
-  .fp .tk{width:100%;font:inherit;font-size:22px;font-weight:600;color:inherit;background:transparent;border:0;border-bottom:1.5px solid var(--line);padding:4px 0 8px;outline:none}
-  .fp .tk::placeholder{font-weight:400;font-style:italic}
-  .fp .tk:focus{border-color:var(--accent)}
+  .fp .now.no{font-weight:400;font-style:italic;color:var(--muted)}.fp .now.no.need{color:var(--accent)}
   .fp .now{font-size:26px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
   .fp .pk{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
   .fp .pk button,.fp .mn button,.fp .bt button{all:unset;cursor:pointer;border:1px solid var(--line);border-radius:999px;padding:6px 13px;font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-sizing:border-box}
@@ -966,13 +964,15 @@ function renderFocus(){
   const old=document.activeElement&&main.contains(document.activeElement)&&/^(f[NT]|rw-)/.test(document.activeElement.id)?document.activeElement:null,keep=old&&[old.id,old.selectionStart,old.selectionEnd];
   const s=fx.state,idle=s==='idle',mins=Math.round(fx.len/60);
   const picks=idle?live().filter(i=>!i.done&&i.date&&sameDay(new Date(i.date),new Date())).sort(sortItems):[];
+  const mine=picks.find(i=>i.id===fx.taskId); // only a task from today's list can be worked on
+  if(idle&&(fx.taskId||fx.title)&&(!mine||mine.title!==fx.title)){fx.title=mine?mine.title:'';fx.taskId=mine?mine.id:null;saveF();}
   const btn=(id,t,go)=>`<button id="${id}" class="${go?'go':''}">${t}</button>`;
   const PT=[1,3,5,10];
   main.innerHTML=`<section class="gy" aria-label="Work today"><div class="wt"></div><div class="wx"><b></b><span></span><div class="bar"><i></i></div></div><div class="ic"></div></section><div class="fo">
     <section class="fp ${s==='up'?'up':''}">
-      <label ${idle?'for="fT"':''}>${s==='done'?'Finished':'The one thing you’re doing'}</label>
-      ${idle?`<input class="tk" id="fT" autocomplete="off" placeholder="${picks.length?'Pick one of today’s tasks, or type one':'Type what you’re working on'}" value="${esc(fx.title)}">
-        ${picks.length?`<div class="pk">${picks.map(i=>`<button data-pick="${esc(i.id)}" class="${i.id===fx.taskId?'on':''}" title="${esc(i.title)}">${esc(i.title)}</button>`).join('')}</div>`:''}`
+      <label>${s==='done'?'Finished':'The one thing you’re doing'}</label>
+      ${idle?`${mine?`<div class="now">${esc(mine.title)}</div>`:`<div class="now no" id="fNo">${picks.length?'Pick one of today’s tasks':'No tasks left for today. Add one in Week view or Month view.'}</div>`}
+        ${picks.length?`<div class="pk">${picks.map(i=>`<button data-pick="${esc(i.id)}" class="${i===mine?'on':''}" title="${esc(i.title)}">${esc(i.title)}</button>`).join('')}</div>`:''}`
       :`<div class="now">${esc(fx.title||'Focus time')}</div>`}
       <div class="ck" id="fC" role="timer"></div>
       ${s==='done'?`<p class="msg" style="margin-top:12px">${fx.late?`The time ran out first, so you got a third: +${plur(fx.got)}.`:`to spare. +${plur(fx.got)}.`}</p>`:'<div class="bar"><i></i></div>'}
@@ -995,14 +995,12 @@ function renderFocus(){
     main.querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{$('fP').value='';setP(+b.dataset.pt);});
     $('fP').oninput=e=>{const n=Math.round(+e.target.value);if(n>=1&&n<=200)setP(n);else{setP(null);}};
     $('fP').onkeydown=e=>{if(e.key==='Enter')$('fGo').click();};
-    $('fT').oninput=e=>{fx.title=e.target.value;fx.taskId=null;saveF();main.querySelectorAll('[data-pick].on').forEach(b=>b.classList.remove('on'));};
-    $('fT').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('fGo').click();}};
     main.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{const it=live().find(i=>i.id===b.dataset.pick);if(it)goF({title:it.title,taskId:it.id});});
     main.querySelectorAll('[data-min]').forEach(b=>b.onclick=()=>goF({len:b.dataset.min*60,left:b.dataset.min*60}));
     $('fM').oninput=e=>{const m=Math.round(+e.target.value);if(m>=1&&m<=600){fx.len=fx.left=m*60;saveF();main.querySelectorAll('[data-min]').forEach(b=>b.classList.toggle('on',+b.dataset.min===m));paintF();}};
     $('fM').onkeydown=e=>{if(e.key==='Enter')$('fGo').click();};
   }
-  on('fGo',()=>{fx.title=fx.title.trim();if(idle){if(!fx.pts){$('fPts').classList.add('need');$('fPm').textContent='How many points is it worth?';$('fP').focus();return;}Object.assign(fx,{left:fx.len,plan:fx.len,extra:0,late:false,got:0});}startF(fx.left);if(idle&&document.activeElement)document.activeElement.blur();});
+  on('fGo',()=>{if(idle){if(!mine){$('fNo').classList.add('need');return;}if(!fx.pts){$('fPts').classList.add('need');$('fPm').textContent='How many points is it worth?';$('fP').focus();return;}Object.assign(fx,{left:fx.len,plan:fx.len,extra:0,late:false,got:0});}startF(fx.left);if(idle&&document.activeElement)document.activeElement.blur();});
   on('fPause',()=>goF({left:leftF(),state:'pause'}));
   on('fMore',()=>{fx.len+=300;goF({endAt:fx.endAt+300e3,extra:fx.extra+300});});
   on('fMore10',()=>{fx.len=600;startF(600);});
@@ -1248,7 +1246,7 @@ function checkReminders(){
 refreshNotifBtn();checkReminders();setInterval(checkReminders,30*1000);
 window.renderSyncBtn();
 /* ---------- self-update: BUILD goes up by one with every change that is published ---------- */
-const BUILD=17;document.getElementById('build').textContent='build '+BUILD;
+const BUILD=18;document.getElementById('build').textContent='build '+BUILD;
 async function checkUpdate(){
   if(!location.protocol.startsWith('http'))return;
   try{
