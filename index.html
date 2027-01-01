@@ -176,9 +176,10 @@
   .wk .split::after{content:'';width:34px;height:3px;border-radius:3px;background:rgba(128,128,128,.55)}
   .wk .bot{flex:1;min-height:0;overflow-y:auto;position:relative}
   .wk .top,.wk .bot{scrollbar-width:none}.wk .top::-webkit-scrollbar,.wk .bot::-webkit-scrollbar{display:none}
-  .wk .hours{position:relative;height:calc(24*var(--hh))}
+  .wk .hours{position:relative;height:calc(var(--hrs,15)*var(--hh))}
   .wk .hours span{position:absolute;left:0;width:55px;text-align:right;transform:translateY(-50%);font-size:12px;color:var(--muted);white-space:nowrap}
-  .wk .cols{position:absolute;left:62px;right:0;top:0;bottom:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:repeating-linear-gradient(to bottom,var(--ln) 0 1px,transparent 1px var(--hh));user-select:none;-webkit-user-select:none}
+  .wk .hours .a{transform:translateY(3px)}.wk .hours .z{transform:translateY(calc(-100% - 3px))}.wk .item.off{border-style:dashed}
+  .wk .cols{position:absolute;left:62px;right:0;top:0;bottom:0;overflow-y:clip;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:repeating-linear-gradient(to bottom,var(--ln) 0 1px,transparent 1px var(--hh));user-select:none;-webkit-user-select:none}
   .wk .dc{position:relative;border-left:1px solid var(--ln)}.wk .dc.we{background:rgba(128,128,128,.07)}
   .evb{--c:#e5484d;position:absolute;overflow:hidden;border-radius:6px;padding:3px 6px 3px 10px;font-size:13px;line-height:1.2;cursor:pointer;background:color-mix(in srgb,var(--c) 20%,#fff);color:color-mix(in srgb,var(--c) 62%,#000);text-shadow:none}
   .evb::before{content:'';position:absolute;left:3px;top:3px;bottom:3px;width:3px;border-radius:3px;background:var(--c)}
@@ -694,7 +695,14 @@ main.addEventListener('click',openRow);
 main.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.evrow,.evb')){e.preventDefault();const t=e.target,ev=events().find(x=>x.id===t.dataset.ev);if(ev)openEditor(ev,t.dataset.occ,t.getBoundingClientRect());}});
 
 /* ---------- week view ---------- */
-const HH=48,SPLIT='sched.split';
+const SPLIT='sched.split',DAY_A=7*60,DAY_Z=22*60; // the day shown: 7 am to 10 pm
+let HH=48,GA=DAY_A,GZ=DAY_Z; // pixels per hour, and the hours on screen: a week with an earlier or later event stretches to fit it
+const pct=m=>(m-GA)/(GZ-GA)*100,yOf=m=>(m-GA)/60*HH;
+function fitWeek(){ // the day fills the space there is; it only scrolls when that gets too tight
+  const bot=main.querySelector('.bot');if(!bot)return;const hrs=(GZ-GA)/60;
+  HH=Math.max(38,bot.clientHeight/hrs);main.style.setProperty('--hrs',hrs);main.style.setProperty('--hh',HH+'px');
+}
+addEventListener('resize',()=>{if(view==='week'){fitWeek();paintNow();}});
 let weekStart=null,weekScroll=null,addDay=null,moving=null,lastTouch=0;
 const thisWeek=()=>{const t=ymd(new Date());return dadd(t,-dow(t))};
 const taskMin=it=>{const d=new Date(it.date);return d.getHours()*60+d.getMinutes()};
@@ -712,13 +720,18 @@ function renderWeek(){
   const occ=[];for(const k of [dadd(weekStart,-1),...keys])for(const ev of occsOn(k))if(!(moving&&moving.id===ev.id&&moving.occ===k))occ.push({ev,occ:k,day:k,s:ev.s,e:ev.e});
   if(moving){const ev=events().find(x=>x.id===moving.id);if(ev)occ.push({ev,occ:moving.occ,day:moving.day,s:moving.s,e:moving.e,cls:'moving'});}
   if(draft)occ.push({ev:{id:'',title:draft.title||'New event',color:draft.color||lastColor},occ:'',day:draft.day,s:draft.s,e:draft.e,cls:'draft'});
+  if(!moving){ // hold still while something is being dragged
+    GA=DAY_A;GZ=DAY_Z;
+    for(const o of occ)if(o.day>=keys[0]){GA=Math.min(GA,Math.floor(o.s/60)*60);GZ=Math.max(GZ,Math.min(1440,Math.ceil(o.e/60)*60));}
+  }
   const cols=keys.map(k=>{
     const segs=[];
     for(const o of occ){if(o.day===k)segs.push({...o,a:o.s,b:Math.min(1440,Math.max(o.e,o.s+15))});if(o.e>1440&&dadd(o.day,1)===k)segs.push({...o,a:0,b:o.e-1440,tail:true});}
-    for(const it of tasks)if(!it.allDay&&ymd(new Date(it.date))===k){const m=Math.min(taskMin(it),1410);segs.push({it,a:m,b:m+30});}
+    for(const it of tasks)if(!it.allDay&&ymd(new Date(it.date))===k){const m=taskMin(it);segs.push({it,a:m,b:m+30});}
+    for(let i=segs.length;i--;){const x=segs[i];if(x.it){const a=clamp(x.a,GA,GZ-30);x.off=a!==x.a;x.a=a;x.b=a+30;}else{x.a=Math.max(x.a,GA);if(x.b<=x.a)segs.splice(i,1);}} // tasks outside the day wait at its edge
     return layout(segs).map(x=>{
-      const pos=`top:${x.a/60*HH+1}px;height:${(x.b-x.a)/60*HH-2}px;left:calc(${x.l/x.n*100}% + 2px);width:calc(${100/x.n}% - 5px)`;
-      if(x.it)return itemHTML(x.it,{hideDay:true}).replace('<div class="item','<div style="'+pos+'" title="'+esc(mfmt(taskMin(x.it))+' '+x.it.title)+'" class="item');
+      const pos=`top:calc(${pct(x.a)}% + 1px);height:calc(${(x.b-x.a)/(GZ-GA)*100}% - 2px);left:calc(${x.l/x.n*100}% + 2px);width:calc(${100/x.n}% - 5px)`;
+      if(x.it)return itemHTML(x.it,{hideDay:true}).replace('<div class="item','<div style="'+pos+'" title="'+esc(mfmt(taskMin(x.it))+' '+x.it.title)+'" class="item'+(x.off?' off':'')).replace('<div class="title">','<div class="title">'+(x.off?'<small>'+mfmt(taskMin(x.it))+'</small> ':''));
       return `<div class="evb ${x.cls||''} ${x.b-x.a<45?'short':''}" ${x.ev.id?`role="button" tabindex="0" data-ev="${esc(x.ev.id)}" data-occ="${x.occ}"`:''} style="--c:${colr(x.ev)};${pos}"><b>${esc(x.ev.title)}</b><small>${mspan(x.s,x.e)}</small>${x.ev.loc&&x.b-x.a>=60?`<small>${esc(x.ev.loc)}</small>`:''}${x.tail?'':'<i class="t"></i>'}<i class="b"></i></div>`;
     }).join('');
   });
@@ -730,11 +743,11 @@ function renderWeek(){
       <div class="top" ${split?`style="height:${split}px;max-height:75%"`:''}><div class="r7"><div class="lab">tasks</div>${keys.map(k=>`<div class="tc" data-day="${k}">${
         tasks.filter(i=>i.allDay&&ymd(new Date(i.date))===k).sort(sortItems).map(i=>itemHTML(i,{hideDay:true})).join('')}${addDay===k?'<input class="new" id="qa" placeholder="New task" autocomplete="off" aria-label="New task">':''}</div>`).join('')}</div></div>
       <div class="split" title="Drag to resize, double-click to reset"></div>
-      <div class="bot"><div class="hours">${[...Array(23)].map((_,i)=>`<span data-h="${i+1}" style="top:${(i+1)*HH}px">${i===11?'Noon':mfmt((i+1)*60)}</span>`).join('')}<span class="np" hidden></span>
+      <div class="bot"><div class="hours">${[...Array((GZ-GA)/60+1)].map((_,i)=>{const h=GA/60+i;return `<span data-h="${h}" class="${i?h*60===GZ?'z':'':'a'}" style="top:${pct(h*60)}%">${h===12?'Noon':mfmt(h*60)}</span>`;}).join('')}<span class="np" hidden></span>
         <div class="cols">${cols.map((h,i)=>`<div class="dc ${we(i)}" data-day="${keys[i]}">${h}</div>`).join('')}<div class="nl" hidden></div><div class="nt" hidden></div></div></div></div>
     </div>`;
   const bot=main.querySelector('.bot');main.querySelector('.wk .top').scrollTop=ts;
-  if(weekScroll===null)weekScroll=followTop(bot);
+  fitWeek();if(weekScroll===null)weekScroll=followTop(bot);
   bot.scrollTop=weekScroll;bot.onscroll=()=>{weekScroll=bot.scrollTop;};
   const go=n=>()=>{weekStart=n?dadd(weekStart,7*n):thisWeek();if(!n)weekScroll=null;addDay=null;render();};
   document.getElementById('prev').onclick=go(-1);document.getElementById('next').onclick=go(1);document.getElementById('todayBtn').onclick=go(0);
@@ -752,14 +765,14 @@ function renderWeek(){
 }
 /* ---------- the red line ---------- */
 const nowMin=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()+n.getSeconds()/60};
-const followTop=bot=>Math.max(0,(weekStart===thisWeek()?nowMin()/60*HH:8.5*HH)-bot.clientHeight*.4);
+const followTop=bot=>Math.max(0,(weekStart===thisWeek()?yOf(nowMin()):0)-bot.clientHeight*.4);
 function paintNow(){
   const nl=main.querySelector('.wk .nl');if(!nl)return;
-  const nt=main.querySelector('.wk .nt'),np=main.querySelector('.wk .np'),i=dnum(ymd(new Date()))-dnum(weekStart),on=i>=0&&i<7,m=nowMin(),y=m/60*HH;
+  const nt=main.querySelector('.wk .nt'),np=main.querySelector('.wk .np'),i=dnum(ymd(new Date()))-dnum(weekStart),m=nowMin(),on=i>=0&&i<7&&m>=GA&&m<=GZ,y=yOf(m);
   nl.hidden=nt.hidden=np.hidden=!on;
   main.querySelectorAll('.wk [data-h]').forEach(s=>s.style.visibility=on&&Math.abs(+s.dataset.h*60-m)<17?'hidden':'');
   if(!on)return;
-  nl.style.top=nt.style.top=np.style.top=y+'px';nt.style.left=i/7*100+'%';nt.style.width=100/7+'%';
+  nl.style.top=nt.style.top=np.style.top=pct(m)+'%';nt.style.left=i/7*100+'%';nt.style.width=100/7+'%';
   const d=new Date();np.textContent=(d.getHours()%12||12)+':'+pad(d.getMinutes());
 }
 let lastUse=0,lastDay=ymd(new Date());
@@ -770,7 +783,7 @@ setInterval(()=>{
   if(view!=='week')return;
   paintNow();
   const bot=main.querySelector('.bot');if(busy||!bot||weekStart!==thisWeek()||Date.now()-lastUse<3*60e3)return;
-  const y=nowMin()/60*HH-bot.scrollTop;if(y<bot.clientHeight*.12||y>bot.clientHeight*.85)bot.scrollTo({top:followTop(bot),behavior:'smooth'}); // left alone, the grid keeps the line in sight
+  if(nowMin()<GA||nowMin()>GZ)return;const y=yOf(nowMin())-bot.scrollTop;if(y<bot.clientHeight*.12||y>bot.clientHeight*.85)bot.scrollTo({top:followTop(bot),behavior:'smooth'}); // left alone, the grid keeps the line in sight
 },10*1000);
 /* ---------- mouse: create, move, resize, drag tasks ---------- */
 function track(e,move,up){ // up(true) = let go, up(false) = Escape
@@ -778,17 +791,17 @@ function track(e,move,up){ // up(true) = let go, up(false) = Escape
   const done=end(true),no=end(false),key=ev=>{if(ev.key==='Escape'){ev.stopPropagation();no();}};
   addEventListener('pointermove',mv);addEventListener('pointerup',done);addEventListener('pointercancel',no);addEventListener('keydown',key,true);
 }
-const gridAt=(x,y)=>{const c=main.querySelector('.cols').getBoundingClientRect();return{col:Math.max(0,Math.min(6,Math.floor((x-c.left)/c.width*7))),min:(y-c.top)/(c.height/1440)}};
+const gridAt=(x,y)=>{const c=main.querySelector('.cols').getBoundingClientRect();return{col:Math.max(0,Math.min(6,Math.floor((x-c.left)/c.width*7))),min:GA+(y-c.top)/c.height*(GZ-GA)}};
 const snap=(m,n=15)=>Math.round(m/n)*n,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function edge(y){const b=main.querySelector('.bot'),r=b.getBoundingClientRect();if(y<r.top+24)b.scrollTop-=10;else if(y>r.bottom-24)b.scrollTop+=10;}
 function dragSplit(e){
   e.preventDefault();e.stopPropagation();const top=main.querySelector('.wk .top'),h=top.offsetHeight,y=e.clientY,max=main.querySelector('.wk').offsetHeight*.75;let v=h;
-  track(e,ev=>{if(Math.abs(ev.clientY-y)<3&&v===h)return;v=clamp(h+ev.clientY-y,74,max);top.style.maxHeight='75%';top.style.height=v+'px';},ok=>{if(ok&&v!==h)localStorage.setItem(SPLIT,Math.round(v));else render();});
+  track(e,ev=>{if(Math.abs(ev.clientY-y)<3&&v===h)return;v=clamp(h+ev.clientY-y,74,max);top.style.maxHeight='75%';top.style.height=v+'px';fitWeek();paintNow();},ok=>{if(ok&&v!==h)localStorage.setItem(SPLIT,Math.round(v));else render();});
 }
 const draftRect=()=>{const d=main.querySelector('.evb.draft');return d?d.getBoundingClientRect():{left:innerWidth/2,right:innerWidth/2,top:200}};
 function createAt(e,step){
-  const g=gridAt(e.clientX,e.clientY),s=clamp(Math.floor(g.min/step)*step,0,1410);
-  draft={day:dadd(weekStart,g.col),s,e:s+60,color:lastColor};render();openEditor(null,null,draftRect());
+  const g=gridAt(e.clientX,e.clientY),s=clamp(Math.floor(g.min/step)*step,GA,GZ-30);
+  draft={day:dadd(weekStart,g.col),s,e:Math.min(s+60,GZ),color:lastColor};render();openEditor(null,null,draftRect());
 }
 function weekDown(e){
   lastTouch=e.pointerType==='touch';
@@ -798,10 +811,10 @@ function weekDown(e){
   if(evb&&evb.dataset.ev)return dragEvent(e,evb);
   if(!e.target.closest('.cols'))return;
   e.preventDefault();if(document.activeElement)document.activeElement.blur();
-  const g=gridAt(x0,y0),m0=clamp(Math.floor(g.min/15)*15,0,1425),day=dadd(weekStart,g.col);let moved=false;
+  const g=gridAt(x0,y0),m0=clamp(Math.floor(g.min/15)*15,GA,GZ-15),day=dadd(weekStart,g.col);let moved=false;
   track(e,ev=>{if(!moved&&Math.abs(ev.clientY-y0)<5)return;moved=true;edge(ev.clientY);
-    const m=clamp(gridAt(ev.clientX,ev.clientY).min,0,1440),s=Math.min(m0,Math.floor(m/15)*15),en=Math.max(m0+15,Math.ceil(m/15)*15);
-    if(!draft||draft.s!==s||draft.e!==en){draft={day,s,e:Math.min(1440,en),color:lastColor};render();}
+    const m=clamp(gridAt(ev.clientX,ev.clientY).min,GA,GZ),s=Math.min(m0,Math.floor(m/15)*15),en=Math.max(m0+15,Math.ceil(m/15)*15);
+    if(!draft||draft.s!==s||draft.e!==en){draft={day,s,e:Math.min(GZ,en),color:lastColor};render();}
   },ok=>{if(!ok){draft=null;render();return;}if(moved&&draft)openEditor(null,null,draftRect());else createAt(e,30);});
 }
 function dragEvent(e,el){
@@ -811,9 +824,9 @@ function dragEvent(e,el){
   track(e,p=>{
     if(!on&&Math.hypot(p.clientX-x0,p.clientY-y0)<5)return;on=true;edge(p.clientY);
     const g=gridAt(p.clientX,p.clientY),dm=snap(g.min-g0.min),n={id:ev.id,occ,day:occ,s:ev.s,e:ev.e};
-    if(mode==='m'){const s=clamp(ev.s+dm,0,1425);n.s=s;n.e=s+ev.e-ev.s;n.day=dadd(occ,g.col-g0.col);}
-    else if(mode==='t')n.s=clamp(ev.s+dm,0,Math.min(1425,ev.e-15));
-    else n.e=clamp(ev.e+dm,ev.s+15,ev.s+1425);
+    if(mode==='m'){const s=clamp(ev.s+dm,GA,GZ-15);n.s=s;n.e=s+ev.e-ev.s;n.day=dadd(occ,g.col-g0.col);}
+    else if(mode==='t')n.s=clamp(ev.s+dm,GA,Math.min(1425,ev.e-15));
+    else n.e=clamp(ev.e+dm,ev.s+15,Math.max(ev.e,GZ));
     if(!moving||moving.s!==n.s||moving.e!==n.e||moving.day!==n.day){moving=n;render();}
   },ok=>{
     const m=moving;if(!on){openEditor(ev,occ,el.getBoundingClientRect());return;}
@@ -846,7 +859,7 @@ function dragTask(e,el){
   track(e,p=>{
     if(!ghost){if(Math.hypot(p.clientX-x0,p.clientY-y0)<5)return;ghost=document.createElement('div');ghost.className='ghost';document.body.appendChild(ghost);el.style.opacity=.35;swallow=true;}
     const bot=main.querySelector('.bot').getBoundingClientRect(),g=gridAt(p.clientX,p.clientY-dy),day=dadd(weekStart,g.col);
-    if(p.clientY>=bot.top){edge(p.clientY);to={day,min:clamp(snap(g.min),0,1425)};}else to={day,min:null};
+    if(p.clientY>=bot.top){edge(p.clientY);to={day,min:clamp(snap(g.min),GA,GZ-15)};}else to={day,min:null};
     ghost.innerHTML=esc(it.title)+(to.min!==null?`<small>${mfmt(to.min)}</small>`:'');ghost.style.left=p.clientX+10+'px';ghost.style.top=p.clientY+8+'px';
     main.querySelectorAll('.tc').forEach(c=>c.classList.toggle('over',to.min===null&&c.dataset.day===day));
   },ok=>{
@@ -1225,7 +1238,7 @@ function checkReminders(){
 refreshNotifBtn();checkReminders();setInterval(checkReminders,30*1000);
 window.renderSyncBtn();
 /* ---------- self-update: BUILD goes up by one with every change that is published ---------- */
-const BUILD=12;document.getElementById('build').textContent='build '+BUILD;
+const BUILD=13;document.getElementById('build').textContent='build '+BUILD;
 async function checkUpdate(){
   if(!location.protocol.startsWith('http'))return;
   try{
