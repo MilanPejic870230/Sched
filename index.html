@@ -225,7 +225,7 @@
   main.fwide{max-width:none;padding:16px 22px}
   .fo{display:grid;grid-template-columns:minmax(0,11fr) minmax(0,8fr);gap:16px;align-items:stretch}
   @media (min-width:1181px){main.fwide{display:flex;flex-direction:column;overflow:hidden}.fo{flex:1;min-height:0;max-height:820px;grid-template-rows:minmax(0,1fr)}.fp{min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(128,128,128,.5) transparent}}
-  /* work counter: the gym opens at 2.5 hours */
+  /* work counter: the gym opens at 1 hour */
   .gy{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 24px;margin-bottom:16px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 26px;align-items:center;--ok:#2a7a2a}
   .gy .wt{font-size:clamp(46px,6vw,84px);line-height:1;letter-spacing:-.02em;font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
   .gy .wt small{font-size:.42em;letter-spacing:0;margin:0 .22em 0 .06em}
@@ -873,7 +873,7 @@ let fx={state:'idle',title:'',taskId:null,len:1500,left:1500,endAt:0,spare:0,pts
 try{fx={...fx,...JSON.parse(localStorage.getItem(FKEY)||'{}')};}catch(e){}
 const saveF=()=>localStorage.setItem(FKEY,JSON.stringify(fx));
 /* points are kept in tenths, so a third of 5 is an honest 1.7 */
-const BKEY='sched.bank',GYM=9000;
+const BKEY='sched.bank',GYM=3600; // seconds of work that unlock the gym
 let bank={bal:0,log:[],worked:{},texts:{},rang:'',exam:false,updated:0};
 try{bank={...bank,...JSON.parse(localStorage.getItem(BKEY)||'{}')};}catch(e){}
 const saveB=()=>{bank.updated=Date.now();bank.log=bank.log.slice(-300);localStorage.setItem(BKEY,JSON.stringify(bank));};
@@ -903,7 +903,7 @@ function goF(p){bankTime();if(p.state==='run'||fx.state==='run')fx.mark=Date.now
 function startF(sec){armAlarm();goF({state:'run',endAt:Date.now()+sec*1000,left:sec});}
 function tickF(){
   if(fx.state==='run'&&fx.mark&&wday(fx.mark)!==wday(Date.now())){bankTime();saveF();}
-  if(workedToday()>=GYM&&bank.rang!==wday(Date.now())){bank.rang=wday(Date.now());saveB();ringF();toast('Gym unlocked. 2.5 hours of work done today.',null);}
+  if(workedToday()>=GYM&&bank.rang!==wday(Date.now())){bank.rang=wday(Date.now());saveB();ringF();toast('Gym unlocked. 1 hour of work done today.',null);}
   if(fx.state==='run'&&Date.now()>=fx.endAt){ // time is up
     const late=Date.now()-fx.endAt>60e3;goF({state:'up',left:0,late:true});
     if(!late){ringF();if('Notification' in window&&Notification.permission==='granted')notify('Time’s up',fx.title||'Your timer finished','focus');}
@@ -919,7 +919,7 @@ function paintF(){
   if(g.classList.contains('open')!==open||!g.dataset.ok){g.dataset.ok=1;g.classList.toggle('open',open);g.querySelector('.ic').innerHTML=gymIcons(open);}
   const need=Math.ceil((GYM-w)/60);
   g.querySelector('.wx b').textContent=open?'Gym unlocked':'Gym locked';
-  g.querySelector('.wx span').textContent=open?'You’ve worked 2.5 hours today. Go.':(need>=60?Math.floor(need/60)+' h '+(need%60?need%60+' min ':''):need+' min ')+'more work to unlock it';
+  g.querySelector('.wx span').textContent=open?'You’ve done your hour of work today. Go.':(need>=60?Math.floor(need/60)+' h '+(need%60?need%60+' min ':''):need+' min ')+'more work to unlock it';
   g.querySelector('.bar i').style.width=100*Math.min(1,w/GYM)+'%';
   const wo=document.getElementById('fW');if(wo){const p=fx.pts*10,t=third(fx.pts);
     wo.textContent=isLate()?`Finishing now gets you ${plur(t)}.`:fx.extra?`Full ${plur(p)} for another ${clockF(l-fx.extra)}, then ${ptxt(t)}.`:`Worth ${plur(p)}. If the time runs out first, ${ptxt(t)}.`;}
@@ -1229,7 +1229,7 @@ function checkReminders(){
 refreshNotifBtn();checkReminders();setInterval(checkReminders,30*1000);
 window.renderSyncBtn();
 /* ---------- self-update: BUILD goes up by one with every change that is published ---------- */
-const BUILD=14;document.getElementById('build').textContent='build '+BUILD;
+const BUILD=15;document.getElementById('build').textContent='build '+BUILD;
 async function checkUpdate(){
   if(!location.protocol.startsWith('http'))return;
   try{
